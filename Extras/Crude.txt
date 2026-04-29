@@ -1,0 +1,57 @@
+
+// POST - Crear usuario
+app.post("/usuarios", async (req, res) => {
+  const { id, nombre, email, password, rol, telefono } = req.body;
+
+  try {
+    const [result] = await pool.query(
+      "INSERT INTO usuarios (id, nombre, email, password, rol, telefono) VALUES (?, ?, ?, ?, ?, ?)",
+      [id, nombre, email, password, rol, telefono]
+    );
+
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT - Actualizar usuario
+app.put("/usuarios/:id", async (req, res) => {
+  const { id } = req.params;
+  const { nombre, email } = req.body;
+
+  try {
+    const [result] = await pool.query(
+      "UPDATE usuarios SET nombre = ?, email = ? WHERE id = ?",
+      [nombre, email, id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    res.json({ message: "Usuario actualizado correctamente" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE - Eliminar usuario
+app.delete("/usuarios/:id", async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [result] = await pool.query(
+      "DELETE FROM usuarios WHERE id = ?",
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    res.json({ message: "Usuario eliminado correctamente" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});

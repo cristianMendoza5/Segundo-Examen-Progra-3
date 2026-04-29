@@ -1,0 +1,20 @@
+GET  Obtener usuarios
+http://localhost:3000/usuarios
+
+POST Crear usuario
+{
+  "id": 1,
+  "nombre": "Cristian",
+  "email": "cristian@gmail.com",
+  "password": "1234",
+  "rol": "admin",
+  "telefono": "12345678"
+}
+ PUT  Actualizar usuario
+PUT http://localhost:3000/usuarios/1
+{
+  "nombre": "Cristian Mendoza",
+  "email": "nuevo@gmail.com"
+}
+DELETE  Eliminar usuario
+DELETE http://localhost:3000/usuarios/1

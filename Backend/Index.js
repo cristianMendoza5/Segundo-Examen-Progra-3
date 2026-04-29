@@ -1,4 +1,3 @@
-//npm i express ejs nodemon dotenv cors mysql2
 import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
@@ -13,7 +12,7 @@ app.use(express.static("frontend"));
 
 const port = process.env.PORT || 3000;
 
-
+// GET - Obtener usuarios
 app.get("/usuarios", async (req, res) => {
   try {
     const [rows] = await pool.query("SELECT * FROM usuarios");
@@ -23,27 +22,12 @@ app.get("/usuarios", async (req, res) => {
   }
 });
 
-// test de conexión a la base de datos
-app.get("/test-db", async (req, res) => {
-  try {
-    const [rows] = await pool.query("SELECT 1 as test");
+// espacio para el resto de las rutas CRUED "si no lo pide qitar este comentario" 
 
-    res.json({
-      success: true,
-      message: "Conexión a la base de datos exitosa",
-      data: rows
-    });
-
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Error al conectar a la base de datos",
-      error: error.message
-    });
-  }
+app.get("/", (req, res) => {
+  res.send("El servidor si jaló");
 });
 
-
 app.listen(port, () => {
-  console.log(`Servidor jala en http://localhost:${port}`);
+  console.log(`Servidor funcionando en http://localhost:${port}`);
 });
