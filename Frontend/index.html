@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+
+<button onclick="openForm()">+ Agregar</button>
+<br><br>
+
+<!-- TABLA PRINCIPAL
+     Si agregas o quitas campos, modifica aquí los <th> del encabezado.
+     El colspan="5" que aparece más abajo en el mensaje "No hay usuarios"
+     debe coincidir con la cantidad de columnas que haya aquí.
+     Actualmente: 5 columnas (ID, Nombre, Email, Rol, Acciones) -->
+<table border="1" cellpadding="5" cellspacing="0">
+    <thead>
+        <tr>
+            <!-- COLUMNAS DE ENCABEZADO — agregar/quitar <th> según tus campos -->
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th>Rol</th>
+            <!-- Si agregas campos, añade un <th> por cada uno aquí -->
+            <th>Acciones</th> <!-- Esta columna siempre va al final, no es un campo de BD -->
+        </tr>
+    </thead>
+    <tbody id="users"></tbody>
+</table>
+
+<!-- FORMULARIO MODAL
+     Si agregas o quitas campos, modifica aquí los <input>/<select>.
+     Cada campo necesita:
+       1. Un <tr> con su etiqueta y su <input> (aquí abajo)
+       2. Una variable en la función guardar()
+       3. Una línea en el if(id){...} de openForm() para pre-llenar al editar
+       4. Una propiedad en el objeto JSON que se envía al servidor
+       5. Una propiedad en el objeto que se guarda en el array local (usuarios.push)
+       6. Una celda <td> en el render() de la tabla principal -->
+<dialog id="modal">
+    <h3 id="form-title">Agregar usuario</h3>
+    <table border="0.5" cellpadding="2" cellspacing="0">
+
+        <!-- CAMPO: nombre — quitar esta fila si el campo desaparece de la BD -->
+        <tr><td>Nombre</td><td><input id="f-nombre" type="text"></td></tr>
+
+        <!-- CAMPO: email — quitar esta fila si el campo desaparece de la BD -->
+        <tr><td>Email</td><td><input id="f-email" type="email"></td></tr>
+
+        <!-- CAMPO: password — quitar esta fila si el campo desaparece de la BD -->
+        <tr><td>Password</td><td><input id="f-password" type="password"></td></tr>
+
+        <!-- CAMPO: telefono — quitar esta fila si el campo desaparece de la BD -->
+        <tr><td>Teléfono</td><td><input id="f-telefono" type="text"></td></tr>
+
+        <!-- CAMPO: rol — quitar esta fila si el campo desaparece de la BD -->
+        <tr><td>Rol</td><td>
+            <select id="f-rol">
+                <!-- Ajusta las <option> según los valores válidos en tu BD -->
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+                <option value="editor">editor</option>
+            </select>
+        </td></tr>
+
+        <!-- Si agregas un campo nuevo, añade una fila aquí con su <input>:
+        <tr><td>NuevoCampo</td><td><input id="f-nuevocampo" type="text"></td></tr>
+        -->
+
+        <!-- Botones — no tocar, no son campos de BD -->
+        <tr>
+            <td colspan="2">
+                <button onclick="guardar()">Guardar</button>
+                <button onclick="closeForm()">Cancelar</button>
+            </td>
+        </tr>
+    </table>
+</dialog>
+
+<script>
+    let usuarios = [];
+    let editingId = null;
+
+    fetch("/usuarios")
+        .then(r => r.json())
+        .then(data => { usuarios = data; render(); })
+        .catch(err => alert("Error: " + err.message));
+
+    // FUNCIÓN render()
+    // Dibuja cada fila de la tabla principal con los datos del array "usuarios".
+    //
+    // SI CAMBIAS CAMPOS:
+    //   • Ajusta el colspan del mensaje vacío al número total de columnas de la tabla.
+    //   • Dentro del template literal, agrega o quita <td>${u.campo}</td>
+    //     por cada campo que agregues o elimines.
+    //   • El orden debe coincidir con los <th> del encabezado arriba.
+    function render() {
+        const tbody = document.getElementById("users");
+        if (usuarios.length === 0) {
+            // ↓ Cambia "5" por la cantidad total de columnas que tenga tu tabla
+            tbody.innerHTML = '<tr><td colspan="5">No hay usuarios.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = usuarios.map(u => `
+            <tr>
+                <td>${u.id}</td>           <!-- Campo id — siempre presente -->
+                <td>${u.nombre}</td>       <!-- Quitar si eliminas "nombre" de la BD -->
+                <td>${u.email}</td>        <!-- Quitar si eliminas "email" de la BD -->
+                <td>${u.rol}</td>          <!-- Quitar si eliminas "rol" de la BD -->
+                <!-- Si agregas un campo: <td>${u.nuevocampo}</td> -->
+                <td>
+                    <!-- Botones de acción — no son campos de BD, no tocar -->
+                    <button onclick="editUser(${u.id})">Editar</button>
+                    <button onclick="eliminar(${u.id})">Eliminar</button>
+                </td>
+            </tr>
+        `).join("");
+    }
+    // FUNCIÓN openForm()
+    // Abre el modal. Cuando es modo edición (id != null), pre-llena los inputs
+    // con los datos del usuario seleccionado.
+    //
+    // SI CAMBIAS CAMPOS:
+    //   • En el bloque if(id){...}, agrega o quita una línea por cada campo:
+    //       document.getElementById("f-nuevocampo").value = u.nuevocampo;
+    //   • En el bloque else{...}, agrega o quita el reset a vacío:
+    //       document.getElementById("f-nuevocampo").value = "";
+    function openForm(id = null) {
+        editingId = id;
+        document.getElementById("form-title").textContent = id ? "Editar usuario" : "Agregar usuario";
+        if (id) {
+            const u = usuarios.find(x => x.id === id);
+            // ↓ Una línea por campo — agregar/quitar según tu BD
+            document.getElementById("f-nombre").value   = u.nombre;
+            document.getElementById("f-email").value    = u.email;
+            document.getElementById("f-password").value = u.password;
+            document.getElementById("f-telefono").value = u.telefono;
+            document.getElementById("f-rol").value      = u.rol;
+            // document.getElementById("f-nuevocampo").value = u.nuevocampo;
+        } else {
+            // ↓ Resetear a vacío — una línea por campo
+            document.getElementById("f-nombre").value   = "";
+            document.getElementById("f-email").value    = "";
+            document.getElementById("f-password").value = "";
+            document.getElementById("f-telefono").value = "";
+            document.getElementById("f-rol").value      = "user";
+            // document.getElementById("f-nuevocampo").value = "";
+        }
+        document.getElementById("modal").showModal();
+    }
+
+    // No tocar — solo cierra el modal
+    function closeForm() {
+        document.getElementById("modal").close();
+        editingId = null;
+    }
+
+    // No tocar — solo llama a openForm en modo edición
+    function editUser(id) { openForm(id); }
+    // FUNCIÓN guardar()
+    // Lee los inputs, valida, y envía al servidor (PUT para editar, POST para crear).
+    //
+    // SI CAMBIAS CAMPOS:
+    //   • Agrega o quita una variable const por cada campo:
+    //       const nuevocampo = document.getElementById("f-nuevocampo").value.trim();
+    //   • Agrega el campo en la validación si es requerido.
+    //   • Agrega la propiedad en ambos JSON.stringify({ ... }) — el de PUT y el de POST.
+    //   • En el .then() del PUT: agrega la propiedad en Object.assign(u, { ... })
+    //   • En el .then() del POST: agrega la propiedad en usuarios.push({ ... })
+    function guardar() {
+        // ↓ Una variable por campo del formulario — agregar/quitar según tu BD
+        const nombre   = document.getElementById("f-nombre").value.trim();
+        const email    = document.getElementById("f-email").value.trim();
+        const password = document.getElementById("f-password").value;
+        const telefono = document.getElementById("f-telefono").value.trim();
+        const rol      = document.getElementById("f-rol").value;
+        // const nuevocampo = document.getElementById("f-nuevocampo").value.trim();
+
+        // ↓ Ajusta la validación si cambian los campos requeridos
+        if (!nombre || !email) { alert("Nombre y email son requeridos."); return; }
+
+        if (editingId) {
+            fetch(`/usuarios/${editingId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                // ↓ Agrega o quita propiedades según los campos de tu BD
+                body: JSON.stringify({ nombre, email, password, rol, telefono })
+            })
+            .then(() => {
+                const u = usuarios.find(x => x.id === editingId);
+                // ↓ Mismas propiedades que el JSON.stringify de arriba
+                Object.assign(u, { nombre, email, password, rol, telefono });
+                closeForm();
+                render();
+            })
+            .catch(err => alert("Error al actualizar: " + err.message));
+        } else {
+            fetch("/usuarios", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                // ↓ Agrega o quita propiedades según los campos de tu BD
+                body: JSON.stringify({ nombre, email, password, rol, telefono })
+            })
+            .then(r => r.json())
+            .then(result => {
+                // ↓ Mismas propiedades que el JSON.stringify de arriba + id del servidor
+                usuarios.push({ id: result.insertId, nombre, email, password, rol, telefono });
+                closeForm();
+                render();
+            })
+            .catch(err => alert("Error al crear: " + err.message));
+        }
+    }
+
+    function eliminar(id) {
+        if (!confirm("¿Eliminar este usuario?")) return;
+        fetch(`/usuarios/${id}`, { method: "DELETE" })
+            .then(() => { usuarios = usuarios.filter(u => u.id !== id); render(); })
+            .catch(err => alert("Error al eliminar: " + err.message));
+    }
+</script>
+
+</body>
+</html>
